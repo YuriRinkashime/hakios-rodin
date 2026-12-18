@@ -58,7 +58,7 @@ The port is built for **A/B dual-booting** so your Android daily driver stays in
 | **Touchscreen** | Goodix Berlin-D `GT9916K` (`spi1@11011800`) | **Working** | `MT6368` `vtp` 1.8V + `GPIO 73` AVDD + `thp-diff` (`18×40`) tracking mapped to `1220×2712`, zero idle ghost touches |
 | **iOS 27 `SpringBoard`** | Darwin `27.2` (`24B119`) | **Working** | Live boot on `32 GiB` `darwin` APFS partition (`sdc94`) via `system27-prune.apfs`, dual-booted alongside Scarlet OS v2.0 on slot `a` / iRinOS 27 on slot `b` |
 | **Dual-Boot** | A/B Slots (`slot a` / `slot b`) | **Working (Fastboot Slot Switch)** | Scarlet OS v2.0 on slot `a` (`userdata` `447.4 GiB`) + iRinOS 27 on slot `b` (`darwin` `32.0 GiB` `sdc94`); on-device boot picker planned next after GPU |
-| **GPU / Metal** | Arm Mali-G720 MC7 (Arch 12.8 `0x0C080700`) | **In Progress (Phase 3A Verified)** | GPUEB/MFG1 power-on, CSF v3.6 MCU boot (`mali_csffw.bin`), `GLB_REQ_PING`, `AS1`/`CSG 0`/`CS 0` DRAM write + cache flush (`mali_probe=4`) verified on live hardware; Phase 3B (`RUN_COMPUTE` shader dispatch) next |
+| **GPU / Metal** | Arm Mali-G720 MC7 (Arch 12.8) | **In Progress (Phase 3B Compute Verified)** | `GPU_ID 0xc8700010` (Arch 12.8 Mali-G720 MC7), L2 slice hashing (`ASN_HASH`), CSF v3.6 MCU auto-power (`hctl=0`, `SHADER_READY 0x550055`), and `AS1`/`CSG 0`/`CS 0` `RUN_COMPUTE` Valhall shader execution verified on live hardware (`0x600DF00D`, `304/304` bytes); next: Phase 4A persistent Panthor runtime (`HakiosGPU` + GICv3 IRQ `680`) |
 | **USB Gadget** | MediaTek USB Controller | **Planned** | Roadmap #3 |
 | **Wi-Fi / Bluetooth** | MediaTek ConnSys | **Planned** | Roadmap #5 |
 | **Audio / Haptics** | MediaTek Audio / Vibrator | **Planned** | Roadmap #5 |
@@ -105,7 +105,7 @@ An on-device touch/button boot picker is planned next after GPU bring-up so swit
 
 Active bring-up milestones in priority order:
 
-1. **GPU Acceleration** — Complete Mali-G720 MC7 (Arch 12.8 `0x0C080700`) Phase 3B (`RUN_COMPUTE` shader dispatch) and full CSF v3.6 / Metal acceleration building on verified Phase 3A hardware bring-up.
+1. **GPU Acceleration** — Build Phase 4A persistent Panthor runtime (`HakiosGPU` + GICv3 IRQ `680`) and full CSF v3.6 / Metal acceleration on Mali-G720 MC7 (Arch 12.8, `GPU_ID 0xc8700010`), following verified Phase 3B `RUN_COMPUTE` Valhall shader execution.
 2. **On-Device Boot Picker** — Interactive A/B OS selector on-device using the working OLED framebuffer and `GT9916K` touch / `MT6363` buttons.
 3. **USB Gadget** — Bring up USB device mode for host connectivity, debugging, and data transport.
 4. **LBA-Clamped RW UFS** — Enable safe read/write UFS support strictly clamped to the `darwin` (`sdc94`) partition LBA range while protecting Android partitions.
