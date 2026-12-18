@@ -38,7 +38,7 @@
 
 **iRinOS 27** is an experimental bare-metal port of Apple's open-source **XNU `12377.121.6`** kernel and **iOS 27.2 (`24B119`)** user space to the **POCO X7 Pro (`rodin` / `MT6899`)**, built on the [HakiOS](https://github.com/oosexgang/hakios-xnu-kernel) architecture.
 
-The port is built for **A/B dual-booting** so your Android daily driver stays intact: **HyperOS** remains untouched on **slot `a`**, while **iRinOS 27** runs independently from **slot `b`** and a dedicated `12 GiB` `darwin` APFS partition on UFS `LUN 2`.
+The port is built for **A/B dual-booting** so your Android daily driver stays intact: **Scarlet OS v2.0** (Android) remains untouched on **slot `a`** (`userdata` `447.4 GiB`), while **iRinOS 27** runs independently from **slot `b`** on a dedicated `32.0 GiB` `darwin` APFS partition (`sdc94`) on UFS `LUN 2`.
 
 > **Important Notice (Bring Your Own IPSW):**
 > This repository contains **zero** Apple copyrighted binaries, IPSWs, decrypted caches, or system images. You must supply or stream-decrypt your own `iPhone12,1` iOS 27.2 (`24B119`) IPSW locally. Carving the `darwin` partition requires shrinking and reformatting Android `userdata` — always back up personal files and critical partitions (`nvram`, `nvdata`, `persist`, `boot_a`, `init_boot_a`, `vbmeta_a`, `lk_a`) before modifying GPT.
@@ -52,16 +52,17 @@ The port is built for **A/B dual-booting** so your Android daily driver stays in
 | **Kernel Boot** | Apple XNU `12377.121.6` (`arm64`) | **Working** | Boots bare-metal to `/sbin/launchd` (`PID 1`) with zero set/way cache ops |
 | **CPU / SMP** | 8× Arm Cortex-A725 (`MT6899`) | **Working** | All 8 big cores online via PSCI SMP (`cpus=8`, `small_cores_after=0`) |
 | **Memory** | LPDDR5X DRAM | **Working** | `5007 MB` mapped cleanly (`0x1c0000000..0x300000000`) |
-| **Display** | `1220×2712` OLED Panel | **Working** | `MiniIOMobileFramebuffer` scanout active (software rendering `gpu=0`) |
-| **Storage** | Samsung UFS 4.0 (`0x112b0000`) | **Working (RO)** | `DME_LINKSTARTUP` try 1, `fDeviceInit` `0 ms`, `LUN 2` GPT verified, LBA-clamped read-only `/dev/ufs_darwin` driver ready |
+| **Display / Backlight** | `1220×2712` OLED Panel + Panel BL | **Working** | `1220x2712` OLED `MiniIOMobileFramebuffer` + panel backlight control (`backlight=2`, `bl_level=1000`, `bl_floor=32`) |
+| **Storage** | Samsung UFS 4.0 (`0x112b0000`) | **Working (RO)** | `DME_LINKSTARTUP` try 1, `fDeviceInit` `0 ms`, `LUN 2` GPT verified, LBA-clamped read-only `/dev/ufs_darwin` driver active |
 | **Buttons** | MediaTek `MT6363` SPMI PMIC | **Working** | `POWER`, `VOL_UP`, and `VOL_DOWN` verified live via `spmi@1cc04000` |
 | **Touchscreen** | Goodix Berlin-D `GT9916K` (`spi1@11011800`) | **Working** | `MT6368` `vtp` 1.8V + `GPIO 73` AVDD + `thp-diff` (`18×40`) tracking mapped to `1220×2712`, zero idle ghost touches |
-| **iOS 27 `SpringBoard`** | Darwin `27.2` (`24B119`) | **Staged (Phase 6B)** | Offline `system27-prune.apfs` (`4.00 GiB`), `root26-darwin.apfs`, `flashboot.apfs`, PAC-stripped cache, and signed shims built |
-| **GPU / Metal** | Arm Mali-G720 MC7 (CSF) | **Planned** | Phase 7 (Mali CSF + Mesa/Viva Metal acceleration) |
-| **Wi-Fi / Bluetooth** | MediaTek ConnSys | **Planned** | Phase 7 |
-| **Audio / Haptics** | MediaTek Audio / Vibrator | **Planned** | Phase 7 |
-| **Battery / Backlight** | `MT6363` Fuel Gauge / Panel BL | **Planned** | Phase 7 |
-| **Dual-Boot Selector** | On-device touch boot picker | **Planned** | Phase 7 (currently switched via `fastboot set_active a/b`) |
+| **iOS 27 `SpringBoard`** | Darwin `27.2` (`24B119`) | **Working** | Live boot on `32 GiB` `darwin` APFS partition (`sdc94`) via `system27-prune.apfs`, dual-booted alongside Scarlet OS v2.0 on slot `a` / iRinOS 27 on slot `b` |
+| **Dual-Boot** | A/B Slots (`slot a` / `slot b`) | **Working (Fastboot Slot Switch)** | Scarlet OS v2.0 on slot `a` (`userdata` `447.4 GiB`) + iRinOS 27 on slot `b` (`darwin` `32.0 GiB` `sdc94`); on-device boot picker planned next after GPU |
+| **GPU / Metal** | Arm Mali-G720 MC7 (Arch 12.8 `0x0C080700`) | **In Progress (Phase 3A Verified)** | GPUEB/MFG1 power-on, CSF v3.6 MCU boot (`mali_csffw.bin`), `GLB_REQ_PING`, `AS1`/`CSG 0`/`CS 0` DRAM write + cache flush (`mali_probe=4`) verified on live hardware; Phase 3B (`RUN_COMPUTE` shader dispatch) next |
+| **USB Gadget** | MediaTek USB Controller | **Planned** | Roadmap #3 |
+| **Wi-Fi / Bluetooth** | MediaTek ConnSys | **Planned** | Roadmap #5 |
+| **Audio / Haptics** | MediaTek Audio / Vibrator | **Planned** | Roadmap #5 |
+| **Battery / Fuel Gauge** | `MT6363` Fuel Gauge | **Planned** | Roadmap #5 |
 
 ---
 
@@ -71,7 +72,41 @@ The port is built for **A/B dual-booting** so your Android daily driver stays in
 MediaTek Preloader + LK (slot b)
   └─► boot_b (hakios-rodin-boot.img)         — U-Boot + MT6899 board & DRAM bring-up
         └─► init_boot_b (HKUB payload <8MiB) — loader-rodin.efi (PAYLOAD_BASE=0xAC000000)
-              └─► XNU 12377.121.6 (XNUP)     — 8× Cortex-A725, 5 GB RAM, UFS RO, MT6363, GT9916K
+              └─► XNU 12377.121.6 (XNUP)     — 8× Cortex-A725, 5 GB RAM, UFS RO, OLED + BL, MT6363, GT9916K
                     └─► /sbin/launchd (PID 1)
-                          ├─► Phase 5 (Bring-Up): RAM-only md0 root (zero storage writes)
-                          └─► Phase 6B (iOS 27):  /dev/ufs_darwin (LUN 2 APFS, MNT_RDONLY) → SpringBoard
+                          ├─► Bring-Up Mode: RAM-only md0 root (zero storage writes)
+                          └─► Live iOS 27:   /dev/ufs_darwin (LUN 2 sdc94 32 GiB APFS, MNT_RDONLY) → SpringBoard
+```
+
+---
+
+## Dual-Boot Storage Layout
+
+iRinOS 27 coexists with Android on the same UFS 4.0 device via A/B slot separation and LBA-clamped storage isolation on `LUN 2`:
+
+| Slot / OS | Boot Chain Partitions | Root / Data Partition (`LUN 2`) | Size | Notes |
+| --- | --- | --- | --- | --- |
+| **Slot `a` — Scarlet OS v2.0 (Android)** | `boot_a`, `init_boot_a`, `vbmeta_a`, `lk_a` | `userdata` | `447.4 GiB` | Untouched Android daily driver |
+| **Slot `b` — iRinOS 27 (iOS 27.2)** | `boot_b`, `init_boot_b` | `darwin` (`sdc94`, APFS) | `32.0 GiB` | Hosts `system27-prune.apfs`; mounted read-only via LBA-clamped `/dev/ufs_darwin` |
+
+Switch active OS from fastboot:
+
+```sh
+fastboot set_active a   # Boot Scarlet OS v2.0 (Android)
+fastboot set_active b   # Boot iRinOS 27 (iOS 27.2)
+fastboot reboot
+```
+
+An on-device touch/button boot picker is planned next after GPU bring-up so switching OSes no longer requires a host PC.
+
+---
+
+## Roadmap
+
+Active bring-up milestones in priority order:
+
+1. **GPU Acceleration** — Complete Mali-G720 MC7 (Arch 12.8 `0x0C080700`) Phase 3B (`RUN_COMPUTE` shader dispatch) and full CSF v3.6 / Metal acceleration building on verified Phase 3A hardware bring-up.
+2. **On-Device Boot Picker** — Interactive A/B OS selector on-device using the working OLED framebuffer and `GT9916K` touch / `MT6363` buttons.
+3. **USB Gadget** — Bring up USB device mode for host connectivity, debugging, and data transport.
+4. **LBA-Clamped RW UFS** — Enable safe read/write UFS support strictly clamped to the `darwin` (`sdc94`) partition LBA range while protecting Android partitions.
+5. **ConnSys Wi-Fi/BT + Audio + Fuel Gauge** — Bring up MediaTek ConnSys Wi-Fi/Bluetooth, audio/haptics, and `MT6363` battery fuel gauge.
