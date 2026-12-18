@@ -58,7 +58,7 @@ The port is built for **A/B dual-booting** so your Android daily driver stays in
 | **Touchscreen** | Goodix Berlin-D `GT9916K` (`spi1@11011800`) | **Working** | `MT6368` `vtp` 1.8V + `GPIO 73` AVDD + `thp-diff` (`18×40`) tracking mapped to `1220×2712`, zero idle ghost touches |
 | **iOS 27 `SpringBoard`** | Darwin `27.2` (`24B119`) | **Working** | Live boot on `32 GiB` `darwin` APFS partition (`sdc94`) via `system27-prune.apfs`, dual-booted alongside Scarlet OS v2.0 on slot `a` / iRinOS 27 on slot `b` |
 | **Dual-Boot** | A/B Slots (`slot a` / `slot b`) | **Working (Fastboot Slot Switch)** | Scarlet OS v2.0 on slot `a` (`userdata` `447.4 GiB`) + iRinOS 27 on slot `b` (`darwin` `32.0 GiB` `sdc94`); on-device boot picker planned next after GPU |
-| **GPU / Metal** | Arm Mali-G720 MC7 (Arch 12.8) | **In Progress (Phase 4A Persistent Panthor Runtime Verified)** | Persistent GPUEB/MFG1 + CSF v3.6 MCU runtime (`mali_keep=1`, `GPU=c8700010`, 177 s live soak) with native GICv3 `JOB` IRQ (`INTID 680`, `IRQ=5 POLL=0`), `CSG=8`, `SVC=ok` `HakiosGPU` (`"DRMDriver"="panthor"`), `LATEST_FLUSH_ID` (`0x13010000`), `FRQ=13000000`, and multi-VM/CSG self-test (`ST=ok(0x600df00d)`); next: Phase 4B userspace Panthor + Mesa v12 `HakiosMetal.bundle` + `--metal` APFS |
+| **GPU / Metal** | Arm Mali-G720 MC7 (Arch 12.8) | **In Progress (Phase 4B-1 Userspace Panthor Verified)** | Live userspace Panthor `mali_test: PASS 3/3 q=4 flush=1 sh=600df00d mk=9a55ed00 heap=ok` (`poll=0`) over `HakiosGPU` (`"DRMDriver"="panthor"`), persistent GPUEB/MFG1 + CSF v3.6 MCU (`GPU=c8700010`, GICv3 `JOB` `INTID 680`, `CSG=8`), `LATEST_FLUSH_ID` (`0x13010000`), and live `VOL_UP+VOL_DOWN` GPU telemetry; next: Phase 4B-2 Mesa 26.2.6 Panfrost `v12` + `mali_draw_test` → Phase 4B-3 `HakiosMetal.bundle` + `--prune --metal` APFS |
 | **USB Gadget** | MediaTek USB Controller | **Planned** | Roadmap #3 |
 | **Wi-Fi / Bluetooth** | MediaTek ConnSys | **Planned** | Roadmap #5 |
 | **Audio / Haptics** | MediaTek Audio / Vibrator | **Planned** | Roadmap #5 |
@@ -105,7 +105,7 @@ An on-device touch/button boot picker is planned next after GPU bring-up so swit
 
 Active bring-up milestones in priority order:
 
-1. **GPU Acceleration** — Phase 4A persistent Panthor runtime (`HakiosGPU` + GICv3 INTID `680`, `CSG=8`, `ST=ok(0x600df00d)`) verified on Mali-G720 MC7 (`GPU_ID 0xc8700010`); next: Phase 4B userspace Panthor + Mesa v12 `HakiosMetal.bundle` + `--metal` APFS image.
+1. **GPU Acceleration** — Phase 4B-1 userspace Panthor verified on Mali-G720 MC7 (`GPU_ID 0xc8700010`: `mali_test: PASS 3/3 q=4 flush=1 sh=600df00d mk=9a55ed00 heap=ok`, `poll=0`, `HakiosGPU` `"DRMDriver"="panthor"`, `LATEST_FLUSH_ID 0x13010000`, live `VOL_UP+VOL_DOWN` GPU telemetry); next: Phase 4B-2 (Mesa 26.2.6 Panfrost `v12` + `mali_draw_test` vertex/tiler/fragment) → Phase 4B-3 (`HakiosMetal.bundle` + `--prune --metal` APFS).
 2. **On-Device Boot Picker** — Interactive A/B OS selector on-device using the working OLED framebuffer and `GT9916K` touch / `MT6363` buttons.
 3. **USB Gadget** — Bring up USB device mode for host connectivity, debugging, and data transport.
 4. **LBA-Clamped RW UFS** — Enable safe read/write UFS support strictly clamped to the `darwin` (`sdc94`) partition LBA range while protecting Android partitions.
